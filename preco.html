@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Preços">
+<meta name="theme-color" content="#ffffff">
+<title>Preços</title>
+<style>
+/* Mesmo padrão visual do app de baixa: fundo branco, azul da loja, cartões com borda azul-clara */
+:root{
+  --bg:#FFFFFF; --soft:#F3F9FD; --ink:#2B2F33; --muted:#6B7378; --line:#E3E8EC;
+  --blue:#0A78D2; --blue-press:#0864B0; --sky:#41C1EE; --sky-soft:#E8F6FD;
+  --ok:#1E9E55; --ok-soft:#E3F5EA; --warn:#D9822B; --warn-soft:#FDF1E4; --err:#D63B3B; --err-soft:#FCE6E6;
+  --offer:#D62828; --offer-soft:#FDE7E7; --cam:#000;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer}
+input{user-select:text;-webkit-user-select:text}
+.num{font-variant-numeric:tabular-nums}
+.scr{display:none;flex:1;flex-direction:column;min-height:0}
+.scr.on{display:flex}
+
+.head{display:flex;align-items:center;gap:10px;padding:8px 16px}
+.head .t{flex:1;min-width:0}
+.head h1{margin:0;font-size:20px;font-weight:700;color:#555;line-height:1.1}
+.head small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.err{background:var(--err-soft);color:var(--err)}
+
+/* câmera */
+.cam{position:relative;flex:0 0 30%;background:var(--cam);overflow:hidden}
+video{width:100%;height:100%;object-fit:cover;display:block}
+.guide{position:absolute;left:8%;right:8%;top:18%;bottom:18%;border:3px solid rgba(255,255,255,.9);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.4);transition:border-color .12s,background .12s}
+.guide::after{content:"";position:absolute;left:6%;right:6%;top:50%;height:2px;background:#ff4b4b;box-shadow:0 0 8px #ff4b4b}
+.guide.hit{border-color:#3CC274;background:rgba(60,194,116,.25)}
+.cap{position:absolute;left:0;right:0;bottom:6px;text-align:center;color:#fff;font-size:13px;font-weight:600;text-shadow:0 1px 3px #000;pointer-events:none;padding:0 50px}
+.cbtn{position:absolute;right:10px;display:none;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:14px;font-weight:700;align-items:center;justify-content:center}
+#bTorch{top:8px} #bZoom{top:54px}
+.cbtn svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2}
+.start{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:#000;color:#fff;font-size:15px}
+.start button{background:var(--blue);color:#fff;border:0;border-radius:12px;padding:14px 22px;font-size:17px;font-weight:700}
+
+/* resultado */
+.res{flex:1;min-height:0;overflow:auto;padding:12px 16px 8px;display:flex;flex-direction:column;gap:10px}
+.vazio{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);text-align:center;font-size:15px;padding:10px}
+.vazio svg{width:46px;height:46px;stroke:var(--sky);fill:none;stroke-width:1.6;stroke-linecap:round}
+.card{display:flex;flex-direction:column;gap:8px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
+.tag{font-weight:800;font-size:12px;padding:4px 10px;border-radius:6px;letter-spacing:.05em}
+.tag.oferta{background:var(--offer);color:#fff}
+.tag.normal{background:var(--blue);color:#fff}
+.tag.bal{background:var(--sky-soft);color:var(--blue)}
+.desc{margin:0;font-size:22px;line-height:1.15;font-weight:700}
+.code{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.preco{border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+.preco.normal{background:var(--sky-soft);border:2px solid var(--blue)}
+.preco.oferta{background:var(--offer-soft);border:2px solid var(--offer)}
+.preco .lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.preco.normal .lbl{color:var(--blue)} .preco.oferta .lbl{color:var(--offer)}
+.preco .v{font-size:52px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.preco.normal .v{color:var(--blue)} .preco.oferta .v{color:var(--offer)}
+.preco .v small{font-size:20px;font-weight:700;margin-left:4px}
+.preco .de{font-size:16px;color:var(--muted)}
+.preco .de s{color:var(--ink)}
+.preco .ate{font-size:14px;font-weight:700;color:var(--offer)}
+.aviso{font-size:13px;background:var(--warn-soft);color:#8A4B00;border-radius:8px;padding:7px 10px;font-weight:600}
+.est{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border:1.5px solid var(--line);border-radius:14px;padding:10px 14px}
+.est .lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.est .v{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.est .v small{font-size:15px;font-weight:700;color:var(--muted);margin-left:3px}
+.est.zero{border-color:var(--err);background:var(--err-soft)} .est.zero .v{color:var(--err)}
+.etq{font-size:13px;color:var(--muted)}
+.dados{font-size:12px;color:var(--muted);text-align:center}
+.nc{background:var(--warn-soft);border-radius:14px;padding:14px;color:#8A4B00;display:flex;flex-direction:column;gap:6px}
+.nc b{font-size:20px;color:var(--warn)}
+
+/* barra de atualização */
+.upd{margin:0 16px 8px;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:10px}
+.upd.esp{background:var(--sky-soft);color:var(--blue)}
+.upd.err{background:var(--err-soft);color:var(--err)}
+.spin{width:18px;height:18px;border:3px solid var(--sky);border-top-color:transparent;border-radius:50%;animation:gira 1s linear infinite;flex:0 0 auto}
+@keyframes gira{to{transform:rotate(360deg)}}
+
+.dock{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 16px calc(12px + env(safe-area-inset-bottom))}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:68px;border:1.5px solid var(--sky);border-radius:14px;background:var(--bg);color:var(--blue);font-size:15px;font-weight:500}
+.tile svg{width:26px;height:26px;stroke:var(--blue);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tile:active{background:var(--sky-soft)}
+.tile:disabled{opacity:.5}
+
+/* digitar código */
+.dig{display:none;flex:1;flex-direction:column;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));min-height:0}
+.dig.on{display:flex}
+.dig h2{margin:0;font-size:22px;color:#444}
+.dig p{margin:0;font-size:13px;color:var(--muted)}
+.cbox{border:2px solid var(--blue);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 8px;min-height:64px}
+.cbox small{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.cbox output{font-size:32px;font-weight:700;letter-spacing:.04em;font-variant-numeric:tabular-nums;max-width:100%;overflow:hidden;white-space:nowrap}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:6px;flex:1;min-height:150px}
+.keys button{border:1.5px solid var(--line);border-radius:12px;background:var(--soft);font-size:24px;font-weight:500;color:var(--ink)}
+.keys button:active{background:var(--sky-soft)}
+.go{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.go button{height:56px;border-radius:14px;font-size:18px;font-weight:700}
+.no{border:1.5px solid var(--sky);background:var(--bg);color:var(--blue)}
+.yes{border:0;background:var(--blue);color:#fff}
+.yes:active{background:var(--blue-press)}
+.yes:disabled{opacity:.5}
+
+/* ativação */
+.atv{flex:1;display:flex;flex-direction:column;gap:14px;padding:28px 20px calc(20px + env(safe-area-inset-bottom));overflow:auto}
+.atv .logo{display:flex;align-items:center;gap:10px;color:var(--blue);font-weight:700;font-size:20px}
+.atv .logo svg{width:34px;height:34px;stroke:var(--blue);fill:none;stroke-width:2;stroke-linecap:round}
+.atv h2{margin:6px 0 0;font-size:26px;color:#444}
+.atv p{margin:0;color:var(--muted);font-size:15px;line-height:1.45}
+.atv label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.atv input{height:60px;border-radius:12px;border:2px solid var(--sky);background:var(--soft);padding:0 14px;font-size:28px;font-weight:700;letter-spacing:.3em;text-align:center;color:var(--ink);width:100%;font-variant-numeric:tabular-nums}
+.atv input:focus{outline:none;border-color:var(--blue)}
+.amsg{font-size:14px;font-weight:600;min-height:20px}
+.amsg.err{color:var(--err)} .amsg.ok{color:var(--ok)}
+.atv .yes{height:58px;border-radius:14px;font-size:18px;font-weight:700}
+
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-8px);opacity:0;background:var(--blue);color:#fff;font-weight:700;font-size:15px;padding:10px 18px;border-radius:999px;transition:.2s;pointer-events:none;z-index:9;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- ============ ATIVAÇÃO ============ -->
+<section class="scr" id="s-atv">
+  <div class="atv">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/></svg>Preços</div>
+    <h2>Ativar conferência de preços</h2>
+    <p>Peça o código de 6 números no Painel do PC, na aba <b>Aparelhos</b>. Use um nome diferente do app de baixa, por exemplo <b>iPhone Rodrigo Preços</b>.</p>
+    <p id="aMotivo" hidden></p>
+    <label for="aCod">Código de ativação</label>
+    <input id="aCod" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code">
+    <div class="amsg" id="aMsg"></div>
+    <button class="yes" id="aGo">Ativar</button>
+  </div>
+</section>
+
+<!-- ============ CONFERÊNCIA ============ -->
+<section class="scr" id="s-scan">
+  <div class="head">
+    <div class="t"><h1>Preços</h1><small id="apNome"></small></div>
+    <span class="chip warn" id="chipDados"><i></i><span>Sem dados</span></span>
+  </div>
+  <div class="cam" id="cam">
+    <video id="v" playsinline muted autoplay></video>
+    <div class="guide" id="guide"></div>
+    <div class="cap" id="status">Iniciando…</div>
+    <button class="cbtn" id="bTorch" aria-label="Lanterna"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h6l-1 6h-4z"/><path d="M10 8h4v13h-4z"/></svg></button>
+    <button class="cbtn" id="bZoom" aria-label="Zoom">1x</button>
+    <div class="start" id="start"><div id="startMsg">Toque para ativar a câmera</div><button id="bStart">Ativar câmera</button></div>
+  </div>
+
+  <div class="res" id="res"></div>
+  <div id="updBar"></div>
+
+  <div class="dock" id="dock">
+    <button class="tile" id="bManual"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Digitar código</button>
+    <button class="tile" id="bAtualizar"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Atualizar preços</button>
+  </div>
+
+  <div class="dig" id="dig">
+    <h2>Digite o código de barras</h2>
+    <p>Até 4 números: procura primeiro o código de balança (584 → 205840).</p>
+    <div class="cbox"><small>Código</small><output id="cVal"></output></div>
+    <div class="keys" id="keys"></div>
+    <div class="go"><button class="no" id="dNo">Cancelar</button><button class="yes" id="dOk">Consultar</button></div>
+  </div>
+</section>
+
+<script type="module">
+const CFG_BALANCA = { prefixo: "2", chaveTam: 6, valorInicio: 7, valorTam: 5 };
+
+// ==PURE==
+function pad13(c) { return String(c).padStart(13, "0"); }
+function eanValido(c) {
+  if (!/^(\d{8}|\d{12}|\d{13}|\d{14})$/.test(c)) return false;
+  const d = c.split("").map(Number); const chk = d.pop(); let s = 0;
+  d.reverse().forEach((n, i) => { s += n * (i % 2 === 0 ? 3 : 1); });
+  return (10 - (s % 10)) % 10 === chk;
+}
+// Mesmas regras do app de baixa.
+// manual = código digitado. Até 4 dígitos: primeiro balança 2 + código(4) + 0 (584 → 205840), depois completa com zeros.
+// Mais de 4 dígitos (ou câmera): completa com zeros até 13. Etiqueta de balança: 6 primeiros dígitos = produto.
+function localizar(code, mapa, cfg, manual) {
+  const dig = String(code).replace(/\D/g, "");
+  if (!dig) return null;
+  if (manual && dig.length <= 4) {
+    const bal = pad13(cfg.prefixo + dig.padStart(4, "0") + "0");
+    if (mapa[bal]) return { codigo: bal };
+    const u = pad13(dig);
+    if (mapa[u]) return { codigo: u };
+    return { codigo: u, naoAchou: true, tentados: [bal, u] };
+  }
+  const c13 = pad13(dig);
+  if (mapa[c13]) return { codigo: c13 };
+  if (c13.length === 13 && c13.startsWith(cfg.prefixo)) {
+    const chave = pad13(c13.substr(0, cfg.chaveTam));
+    if (mapa[chave]) return { codigo: chave, etiqueta: c13, valorEtq: parseInt(c13.substr(cfg.valorInicio, cfg.valorTam), 10) / 100 };
+  }
+  return { codigo: c13, naoAchou: true, tentados: [c13] };
+}
+// Oferta: só quando PR_OFERTAVALIDA = 'S'; aí confere as datas (em branco não limita)
+function situacaoOferta(it, hojeIso) {
+  if (String(it.ofv).toUpperCase() !== "S") return { oferta: false };
+  if (it.ini && hojeIso < it.ini) return { oferta: false, foraPeriodo: "começa em " + dataBr(it.ini) };
+  if (it.fim && hojeIso > it.fim) return { oferta: false, foraPeriodo: "terminou em " + dataBr(it.fim) };
+  if (!(it.po > 0)) return { oferta: false, foraPeriodo: "sem preço de oferta cadastrado" };
+  return { oferta: true };
+}
+function dataBr(iso) { const m = String(iso).match(/(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + "/" + m[2] + "/" + m[1].slice(2) : ""; }
+function hojeLocal(d = new Date()) { const p = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+// ==/PURE==
+
+const $ = id => document.getElementById(id);
+const K_AP = "precos_aparelho", K_BASE = "precos_base";
+const ler = (k, padrao) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : padrao; } catch { return padrao; } };
+const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const moeda = v => Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const ddhh = iso => iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+const hhmm = iso => iso ? new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+
+let aparelho = ler(K_AP, null);
+let base = ler(K_BASE, { versao: "", dadosEm: "", itens: [] });
+let MAPA = {};
+function montarMapa() {
+  MAPA = {};
+  for (const [c, d, u, pv, ofv, po, ini, fim, est] of base.itens) MAPA[c] = { desc: d, un: u, pv, ofv, po, ini, fim, est };
+}
+montarMapa();
+
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("on"), 1500); }
+let actx = null;
+function unlockAudio() { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch {} }
+document.addEventListener("touchstart", unlockAudio, { passive: true });
+document.addEventListener("click", unlockAudio);
+function beep(freq = 1800, dur = 0.09) {
+  try { if (!actx) return; const o = actx.createOscillator(), g = actx.createGain();
+    o.type = "square"; o.frequency.value = freq; g.gain.value = 0.08; o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + dur); } catch {}
+}
+let telaAtual = "";
+function tela(id) { telaAtual = id; ["s-atv", "s-scan"].forEach(s => $(s).classList.toggle("on", s === id)); }
+
+// ================= SERVIDOR =================
+const API = window.CONTAGEM_API || "";
+async function api(acao, dados = {}, ms = 30000) {
+  if (!/^https:\/\//.test(API)) throw new Error("O endereço do servidor não foi configurado (config.js).");
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ acao, ...dados }), signal: ctl.signal, redirect: "follow" });
+    return await r.json();
+  } catch (e) {
+    throw new Error(e && e.name === "AbortError" ? "O servidor demorou para responder." : "Sem conexão com o servidor.");
+  } finally { clearTimeout(t); }
+}
+function erroAparelho(j) { if (j && j.codigoErro === "aparelho") { pedirAtivacao(j.erro); return true; } return false; }
+
+// ================= ATIVAÇÃO =================
+function pedirAtivacao(motivo) {
+  scanning = false;
+  if (motivo) { $("aMotivo").hidden = false; $("aMotivo").textContent = motivo; $("aMotivo").style.color = "var(--err)"; }
+  $("aMsg").textContent = ""; $("aCod").value = "";
+  tela("s-atv");
+}
+$("aGo").onclick = async () => {
+  const cod = $("aCod").value.replace(/\D/g, ""), msg = $("aMsg");
+  if (cod.length !== 6) { msg.className = "amsg err"; msg.textContent = "Digite os 6 números do código."; return; }
+  $("aGo").disabled = true; msg.className = "amsg"; msg.textContent = "Ativando…";
+  try {
+    const j = await api("ativar", { codigo: cod });
+    if (!j.ok) { msg.className = "amsg err"; msg.textContent = j.erro; return; }
+    aparelho = { token: j.token, nome: j.nome }; gravar(K_AP, aparelho);
+    msg.className = "amsg ok"; msg.textContent = "Ativado como " + j.nome + ". Baixando preços…";
+    await baixarPrecos(true);
+    $("aMotivo").hidden = true;
+    entrar(); toast("Celular ativado ✓");
+  } catch (e) { msg.className = "amsg err"; msg.textContent = e.message; }
+  finally { $("aGo").disabled = false; }
+};
+function entrar() {
+  $("apNome").textContent = aparelho.nome;
+  tela("s-scan"); renderDados(); renderRes();
+  if (!stream || !track || track.readyState === "ended") iniciarCamera(); else retomar();
+}
+
+// ================= PREÇOS =================
+function renderDados() {
+  const c = $("chipDados");
+  if (!base.itens.length) { c.className = "chip warn"; c.querySelector("span").textContent = "Sem dados"; return; }
+  const horas = (Date.now() - new Date(base.dadosEm).getTime()) / 3600000;
+  c.className = "chip " + (horas > 12 ? "warn" : "ok");
+  c.querySelector("span").textContent = "Dados de " + (new Date(base.dadosEm).toDateString() === new Date().toDateString() ? hhmm(base.dadosEm) : ddhh(base.dadosEm));
+}
+async function baixarPrecos(forcar) {
+  if (!aparelho) return false;
+  try {
+    const j = await api("precoBase", { token: aparelho.token, versao: forcar ? "" : base.versao }, 120000);
+    if (!j.ok) { erroAparelho(j); return false; }
+    if (j.vazio) return false;
+    if (!j.igual) {
+      base = { versao: j.versao, dadosEm: j.dadosEm, itens: j.itens }; montarMapa();
+      if (!gravar(K_BASE, base)) toast("Sem espaço para guardar os preços");
+    }
+    renderDados(); if (ultimo) mostrar(ultimo);
+    return true;
+  } catch { return false; }
+}
+
+let esperando = null;
+function barra(html, cls) { $("updBar").innerHTML = html ? `<div class="upd ${cls}">${html}</div>` : ""; }
+$("bAtualizar").onclick = async () => {
+  if (esperando) return;
+  $("bAtualizar").disabled = true;
+  barra('<span class="spin"></span><span>Enviando pedido…</span>', "esp");
+  let pedidoEm = "", versaoAntes = base.versao || "";
+  try {
+    const j = await api("precoPedir", { token: aparelho.token });
+    if (!j.ok) { erroAparelho(j); throw new Error(j.erro || "Pedido recusado"); }
+    pedidoEm = j.pedidoEm;
+  } catch (e) { barra("Não foi possível pedir: " + esc(e.message), "err"); $("bAtualizar").disabled = false; setTimeout(() => barra(""), 6000); return; }
+  const inicio = Date.now();
+  esperando = setInterval(async () => {
+    const seg = Math.round((Date.now() - inicio) / 1000);
+    barra(`<span class="spin"></span><span>Pedido enviado às ${hhmm(pedidoEm)}. Aguardando o servidor da loja… ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, "0")}</span>`, "esp");
+    if (seg > 240) { parar(); barra("O servidor da loja não respondeu em 4 minutos. Confira se ele está ligado e se a tarefa \"Contagem - Precos sob demanda\" está instalada.", "err"); return; }
+    if (seg % 5) return;
+    try {
+      const s = await api("precoStatus", { token: aparelho.token }, 15000);
+      // Chegou quando a versão mudou e o nosso pedido já foi atendido
+      if (s.ok && s.versao && s.versao !== versaoAntes && (!s.pedidoEm || s.pedidoEm > pedidoEm)) {
+        parar(); barra('<span class="spin"></span><span>Baixando preços…</span>', "esp");
+        const ok = await baixarPrecos(false);
+        barra(""); toast(ok ? "Preços atualizados ✓" : "Falha ao baixar os preços");
+      }
+    } catch {}
+  }, 1000);
+  function parar() { clearInterval(esperando); esperando = null; $("bAtualizar").disabled = false; }
+};
+
+// ================= RESULTADO =================
+let ultimo = null;
+function renderRes() {
+  if (ultimo) return mostrar(ultimo);
+  $("res").innerHTML = `<div class="vazio"><svg viewBox="0 0 24 24"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>
+    <div>${base.itens.length ? "Aponte para o código de barras<br>ou toque em <b>Digitar código</b>." : "Ainda não há preços neste celular.<br>Toque em <b>Atualizar preços</b>."}</div></div>`;
+}
+function mostrar(r) {
+  ultimo = r;
+  const it = MAPA[r.codigo];
+  if (r.naoAchou || !it) {
+    $("res").innerHTML = `<div class="nc"><b>Produto não encontrado</b><span>Procurei ${r.tentados ? r.tentados.join(" e ") : r.codigo}.</span>
+      <span>Se o produto é novo, toque em <b>Atualizar preços</b>.</span></div>`;
+    return;
+  }
+  const hoje = hojeLocal();
+  const sit = situacaoOferta(it, hoje);
+  const un = String(it.un || "").toUpperCase();
+  const porTxt = un === "KG" ? "/kg" : un ? "/" + un.toLowerCase() : "";
+  const preco = sit.oferta ? it.po : it.pv;
+  const est = Number(it.est) || 0;
+  const estTxt = un === "KG" ? est.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : est.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+  $("res").innerHTML = `<div class="card">
+    <div class="tags">${sit.oferta ? '<span class="tag oferta">OFERTA</span>' : '<span class="tag normal">PREÇO NORMAL</span>'}${r.etiqueta ? '<span class="tag bal">ETIQUETA DE BALANÇA</span>' : ""}</div>
+    <h2 class="desc">${esc(it.desc)}</h2>
+    <div class="code">Cód. ${esc(r.codigo)}${r.etiqueta ? " · etiqueta " + esc(r.etiqueta) : ""}</div>
+    <div class="preco ${sit.oferta ? "oferta" : "normal"}">
+      <span class="lbl">${sit.oferta ? "Preço de oferta" : "Preço"}</span>
+      <span class="v">R$ ${moeda(preco)}<small>${porTxt}</small></span>
+      ${sit.oferta ? `<span class="de">De <s>R$ ${moeda(it.pv)}</s> por R$ ${moeda(it.po)}</span>${it.fim ? `<span class="ate">Oferta até ${dataBr(it.fim)}</span>` : ""}` : ""}
+    </div>
+    ${sit.foraPeriodo ? `<div class="aviso">Oferta cadastrada, mas não vale hoje: ${esc(sit.foraPeriodo)}. Vale o preço normal.</div>` : ""}
+    ${r.etiqueta && r.valorEtq ? `<div class="etq">Valor impresso na etiqueta: R$ ${moeda(r.valorEtq)}</div>` : ""}
+    <div class="est${est <= 0 ? " zero" : ""}"><span class="lbl">Estoque</span><span class="v">${estTxt}<small>${esc(un.toLowerCase())}</small></span></div>
+    <div class="dados">Dados de ${ddhh(base.dadosEm)}</div>
+  </div>`;
+}
+function consultar(code, manual) {
+  if (!base.itens.length) { toast("Toque em Atualizar preços primeiro"); return; }
+  const r = localizar(code, MAPA, CFG_BALANCA, manual);
+  if (!r) return;
+  if (r.naoAchou) beep(300, 0.25); else beep();
+  mostrar(r);
+}
+
+// ================= DIGITAR CÓDIGO =================
+let valor = "";
+const teclas = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"];
+$("keys").innerHTML = teclas.map(k => `<button data-k="${k}" aria-label="${k === "⌫" ? "Apagar" : k === "C" ? "Limpar" : k}">${k}</button>`).join("");
+$("keys").addEventListener("click", e => {
+  const k = e.target.closest("button")?.dataset.k; if (!k) return;
+  if (k === "⌫") valor = valor.slice(0, -1); else if (k === "C") valor = ""; else if (valor.length < 14) valor += k;   // zero à esquerda é aceito
+  $("cVal").textContent = valor;
+});
+$("bManual").onclick = () => {
+  scanning = false; valor = ""; $("cVal").textContent = "";
+  ["res", "dock", "updBar"].forEach(id => $(id).hidden = true); $("dig").classList.add("on");
+  $("status").textContent = "Leitura pausada";
+};
+function fecharDig() { $("dig").classList.remove("on"); ["res", "dock", "updBar"].forEach(id => $(id).hidden = false); retomar(); }
+$("dNo").onclick = fecharDig;
+$("dOk").onclick = () => { if (!valor) { toast("Digite o código"); return; } const v = valor; fecharDig(); consultar(v, true); };
+
+// ================= CÂMERA / LEITOR =================
+const video = $("v"), guide = $("guide"), statusEl = $("status");
+let detector = null, stream = null, track = null, scanning = false, loopRunning = false, busy = false;
+let last = "", lastCount = 0, lastTime = 0, ignorar = { code: "", until: 0 };
+async function criarDetector() {
+  const formats = ["ean_13", "ean_8", "upc_a"];
+  if ("BarcodeDetector" in window) {
+    try { const sup = await window.BarcodeDetector.getSupportedFormats(); if (sup.includes("ean_13")) return new window.BarcodeDetector({ formats }); } catch {}
+  }
+  const urls = [
+    "https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.min.js",
+    "https://fastly.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.min.js",
+    "https://unpkg.com/barcode-detector@2/dist/es/pure.min.js",
+  ];
+  for (const u of urls) { try { const m = await import(u); return new m.BarcodeDetector({ formats }); } catch {} }
+  throw new Error("leitor indisponível");
+}
+async function iniciarCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) { mostrarStart("Câmera indisponível. Abra este endereço (https) no Safari."); return; }
+  try {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    video.srcObject = stream; await video.play();
+    track = stream.getVideoTracks()[0];
+    extrasCamera(); $("start").style.display = "none"; pedirWakeLock();
+    if (telaAtual === "s-scan" && !$("dig").classList.contains("on")) retomar();
+  } catch (e) {
+    mostrarStart(e && e.name === "NotAllowedError" ? "Permita o acesso à câmera para ler os códigos." : "Toque para ativar a câmera");
+  }
+}
+function mostrarStart(msg) { $("startMsg").textContent = msg; $("start").style.display = "flex"; }
+let zoomCaps = null, zoomAlto = false, torchOn = false;
+function extrasCamera() {
+  let caps = {}; try { caps = track.getCapabilities ? track.getCapabilities() : {}; } catch {}
+  try { if (caps.focusMode && caps.focusMode.includes("continuous")) track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch {}
+  $("bTorch").style.display = caps.torch ? "flex" : "none";
+  if (caps.zoom && caps.zoom.max >= 1.5) { zoomCaps = caps.zoom; $("bZoom").style.display = "flex"; }
+}
+$("bTorch").onclick = async () => { torchOn = !torchOn; try { await track.applyConstraints({ advanced: [{ torch: torchOn }] }); } catch { torchOn = false; } };
+$("bZoom").onclick = async () => {
+  zoomAlto = !zoomAlto; const z = zoomAlto ? Math.min(2, zoomCaps.max) : Math.max(1, zoomCaps.min);
+  try { await track.applyConstraints({ advanced: [{ zoom: z }] }); $("bZoom").textContent = (zoomAlto ? 2 : 1) + "x"; } catch {}
+};
+$("bStart").onclick = () => { unlockAudio(); iniciarCamera(); };
+let wakeLock = null;
+async function pedirWakeLock() { try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {} }
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible" || !aparelho) return;
+  if (!track || track.readyState === "ended") iniciarCamera(); else { video.play().catch(() => {}); pedirWakeLock(); }
+  renderDados(); if (ultimo) mostrar(ultimo);
+});
+const canvas = document.createElement("canvas");
+const ctx = canvas.getContext("2d", { willReadFrequently: true });
+function retomar() {
+  scanning = true;
+  statusEl.textContent = !detector ? "Carregando leitor…" : "Aponte para o código de barras";
+  if (!loopRunning) { loopRunning = true; requestAnimationFrame(loop); }
+}
+async function loop() {
+  if (!scanning) { loopRunning = false; return; }
+  if (detector && !busy && video.readyState >= 2 && video.videoWidth) {
+    busy = true;
+    try {
+      const vw = video.videoWidth, vh = video.videoHeight;
+      const b = video.getBoundingClientRect(), g = guide.getBoundingClientRect();
+      const scale = Math.max(b.width / vw, b.height / vh);
+      const offX = (vw - b.width / scale) / 2, offY = (vh - b.height / scale) / 2;
+      let sx = offX + (g.left - b.left) / scale, sy = offY + (g.top - b.top) / scale;
+      let sw = g.width / scale, sh = g.height / scale;
+      sx = Math.max(0, sx - sw * 0.05); sw = Math.min(vw - sx, sw * 1.1);
+      sy = Math.max(0, sy - sh * 0.1); sh = Math.min(vh - sy, sh * 1.2);
+      canvas.width = Math.round(sw); canvas.height = Math.round(sh);
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      const res = await detector.detect(canvas);
+      for (const r of res) { if (tratar(r.rawValue)) break; }
+    } catch {}
+    busy = false;
+  }
+  requestAnimationFrame(loop);
+}
+// Leitura contínua: cada código lido substitui o cartão; o mesmo código é ignorado por 2,5 s
+function tratar(raw) {
+  if (!scanning) return false;
+  const code = String(raw || "").trim();
+  if (!eanValido(code)) return false;
+  const now = performance.now();
+  if (code === ignorar.code && now < ignorar.until) return false;
+  lastCount = (code === last && now - lastTime < 1500) ? lastCount + 1 : 1;
+  last = code; lastTime = now;
+  if (lastCount < 2) return false;
+  last = ""; lastCount = 0;
+  ignorar = { code, until: now + 2500 };
+  guide.classList.add("hit"); setTimeout(() => guide.classList.remove("hit"), 350);
+  consultar(code, false);
+  return true;
+}
+
+// ================= INÍCIO =================
+statusEl.textContent = "Carregando leitor…";
+criarDetector().then(d => { detector = d; if (scanning) retomar(); })
+  .catch(() => { statusEl.textContent = "Erro ao carregar o leitor. Verifique a internet e recarregue."; });
+if (!aparelho) pedirAtivacao();
+else { entrar(); baixarPrecos(false); }
+</script>
+</body>
+</html>

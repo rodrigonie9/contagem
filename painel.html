@@ -431,7 +431,9 @@ async function carregarBase() {
       <dt>Versão</dt><dd class="mono">${esc(j.versao)}</dd><dt>Última mudança</dt><dd>${dh(j.alteradaEm)}</dd>
       <dt>Sincronização</dt><dd>${selo}</dd>
       <dt>Último envio do servidor</dt><dd>${sy.em ? dh(sy.em) + " · " + (sy.total || 0).toLocaleString("pt-BR") + " produtos" : "—"}</dd>
-      <dt>Última conferência</dt><dd>${ult ? dh(ult) + (sy.origem ? " · " + esc(sy.origem) : "") : "—"}</dd>`;
+      <dt>Última conferência</dt><dd>${ult ? dh(ult) + (sy.origem ? " · " + esc(sy.origem) : "") : "—"}</dd>
+      <dt>Preços (app Preços)</dt><dd>${j.precos && j.precos.dadosEm ? "Dados de " + dh(j.precos.dadosEm) + " · " + (j.precos.total || 0).toLocaleString("pt-BR") + " produtos" : "Nunca atualizados"}</dd>
+      <dt>Pedido de preços</dt><dd>${j.precos && j.precos.pedidoEm ? '<span class="pill warn">Aguardando o servidor desde ' + dh(j.precos.pedidoEm) + "</span>" : "Nenhum pendente"}</dd>`;
   } catch (e) { toast(e.message, true); }
 }
 
